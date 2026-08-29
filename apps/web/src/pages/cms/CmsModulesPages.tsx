@@ -1,0 +1,153 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type {
+  AnnouncementDto,
+  RepairTicketDto,
+  UserDto,
+} from "@vwg/shared";
+import { CMS_ROLE_LABELS, type CmsRole } from "@vwg/shared";
+import { api } from "../../lib/api";
+import { Button } from "../../components/ui/Button";
+import { Card } from "../../components/ui/Card";
+
+export function CmsAnnouncementsPage() {
+  const qc = useQueryClient();
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const { data } = useQuery({
+    queryKey: ["announcements"],
+    queryFn: () => api.get<{ announcements: AnnouncementDto[] }>("/announcements"),
+  });
+  const create = useMutation({
+    mutationFn: () =>
+      api.post("/announcements", { title, body, publish: true }),
+    onSuccess: () => {
+      setTitle("");
+      setBody("");
+      void qc.invalidateQueries({ queryKey: ["announcements"] });
+    },
+  });
+  return (
+    <div>
+      <h1 className="font-display text-2xl font-extrabold">ประกาศข่าวสาร</h1>
+      <Card className="mt-4 space-y-2">
+        <input
+          className="w-full rounded border p-2"
+          placeholder="หัวข้อ"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <textarea
+          className="min-h-[100px] w-full rounded border p-2"
+          placeholder="เนื้อหา"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+        <Button variant="primary" onClick={() => create.mutate()} disabled={!title || !body}>
+          เผยแพร่
+        </Button>
+      </Card>
+      <div className="mt-4 space-y-2">
+        {(data?.announcements ?? []).map((a) => (
+          <Card key={a.id}>
+            <div className="font-bold">{a.title}</div>
+            <p className="mt-1 text-sm whitespace-pre-wrap">{a.body}</p>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function CmsRepairsPage() {
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ["repairs"],
+    queryFn: () => api.get<{ tickets: RepairTicketDto[] }>("/repairs"),
+  });
+  const update = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: RepairTicketDto["status"] }) =>
+      api.patch(`/repairs/${id}`, { status }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["repairs"] }),
+  });
+  return (
+    <div>
+      <h1 className="font-display text-2xl font-extrabold">แจ้งซ่อม/ปัญหา</h1>
+      <div className="mt-4 space-y-3">
+        {(data?.tickets ?? []).map((t) => (
+          <Card key={t.id}>
+            <div className="flex flex-wrap justify-between gap-2">
+              <div>
+                <span className="font-bold">{t.categoryName}</span>
+                <span className="ml-2 text-sm text-[var(--color-muted)]">
+                  บ้าน {t.houseNo}
+                </span>
+                <p className="mt-2 text-sm">{t.description}</p>
+                <p className="mt-1 text-xs text-[var(--color-muted)]">
+                  {t.lineDisplayName ?? "—"} · {t.status}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {(["in_progress", "resolved", "closed"] as const).map((s) => (
+                  <Button key={s} onClick={() => update.mutate({ id: t.id, status: s })}>
+                    {s}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </Card>
+        ))}
+        {!data?.tickets?.length ? (
+          <p className="text-[var(--color-muted)]">ยังไม่มีเรื่องแจ้ง</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function CmsUsersPage() {
+  const qc = useQueryClient();
+  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<CmsRole>("editor");
+  const { data } = useQuery({
+    queryKey: ["users"],
+    queryFn: () => api.get<{ users: UserDto[] }>("/users"),
+  });
+  const create = useMutation({
+    mutationFn: () => api.post("/users", { name, username, password, role }),
+    onSuccess: () => {
+      setName("");
+      setUsername("");
+      setPassword("");
+      void qc.invalidateQueries({ queryKey: ["users"] });
+    },
+  });
+  return (
+    <div>
+      <h1 className="font-display text-2xl font-extrabold">ผู้ใช้ CMS</h1>
+      <Card className="mt-4 grid gap-2 md:grid-cols-2">
+        <input className="rounded border p-2" placeholder="ชื่อ" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="rounded border p-2" placeholder="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+        <input className="rounded border p-2" placeholder="รหัสผ่าน" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <select className="rounded border p-2" value={role} onChange={(e) => setRole(e.target.value as CmsRole)}>
+          {(Object.keys(CMS_ROLE_LABELS) as CmsRole[]).map((r) => (
+            <option key={r} value={r}>{CMS_ROLE_LABELS[r]}</option>
+          ))}
+        </select>
+        <Button variant="primary" className="md:col-span-2" onClick={() => create.mutate()} disabled={!name || !username || !password}>
+          เพิ่มผู้ใช้
+        </Button>
+      </Card>
+      <div className="mt-4 space-y-2">
+        {(data?.users ?? []).map((u) => (
+          <Card key={u.id}>
+            {u.name} · @{u.username} · {CMS_ROLE_LABELS[u.role]}
+            {!u.active ? " (ปิด)" : ""}
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* Hallmark · macrostructure: Bento Grid · tone: playful · theme: custom pastel */
+:root {
+  --color-paper: oklch(98% 0.01 95);
+  --color-panel: oklch(100% 0 0);
+  --color-ink: oklch(25% 0.02 260);
+  --color-muted: oklch(52% 0.02 260);
+  --color-line: oklch(90% 0.02 260);
+  --color-brand: oklch(45% 0.12 155);
+  --color-brand-soft: oklch(92% 0.06 155);
+  --color-on-brand: oklch(99% 0 0);
+  --color-deficit: oklch(55% 0.2 25);
+  --color-deficit-bg: oklch(95% 0.04 25);
+  --color-tile-green: oklch(94% 0.06 145);
+  --color-tile-yellow: oklch(96% 0.08 95);
+  --color-tile-blue: oklch(94% 0.06 240);
+  --color-tile-orange: oklch(94% 0.07 55);
+  --color-tile-purple: oklch(93% 0.06 300);
+  --color-tile-pink: oklch(94% 0.06 350);
+  --color-focus: oklch(50% 0.16 250);
+  --font-display: "Plus Jakarta Sans", "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans Thai", "Plus Jakarta Sans", system-ui, sans-serif;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --shadow-card: 0 8px 24px oklch(25% 0.02 260 / 0.08);
+  --touch: 44px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+}
+
+@theme {
+  --font-sans: var(--font-body);
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  min-height: 100svh;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  font-style: normal;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.liff-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

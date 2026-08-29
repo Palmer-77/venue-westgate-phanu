@@ -1,0 +1,2 @@
+SESSION_SECRET=dev-secret-change-me-in-production
+# LINE_CHANNEL_ID=your-line-channel-id

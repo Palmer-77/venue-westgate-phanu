@@ -1,0 +1,24 @@
+{
+  "name": "venue-westgate",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=9"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @vwg/shared build && pnpm --filter @vwg/web build && pnpm --filter @vwg/worker dev",
+    "dev:web": "pnpm --filter @vwg/web dev",
+    "dev:api": "pnpm --filter @vwg/worker dev",
+    "build": "pnpm --filter @vwg/shared build && pnpm --filter @vwg/web build && pnpm --filter @vwg/worker build",
+    "typecheck": "pnpm -r typecheck",
+    "db:migrate:local": "pnpm --filter @vwg/worker exec wrangler d1 migrations apply vwg-db --local",
+    "db:seed:local": "pnpm --filter @vwg/worker seed:local",
+    "setup:local": "pnpm db:migrate:local && pnpm db:seed:local",
+    "deploy": "pnpm --filter @vwg/worker run deploy"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
