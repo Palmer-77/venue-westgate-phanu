@@ -1,5 +1,11 @@
 import { assertPermission, nowIso, type AnnouncementDto, type ContactDto, type PaymentInfoDto } from "@vwg/shared";
 import { AppError, newId, type Env } from "../lib/env";
+import { broadcastAnnouncement, type LineBroadcastResult } from "./line.service";
+
+export type AnnouncementResult = {
+  announcement: AnnouncementDto;
+  lineBroadcast?: LineBroadcastResult;
+};
 
 export async function listAnnouncements(env: Env, publicOnly = false): Promise<AnnouncementDto[]> {
   const sql = publicOnly
@@ -23,9 +29,9 @@ function mapAnnouncement(row: Record<string, unknown>): AnnouncementDto {
 
 export async function createAnnouncement(
   env: Env,
-  input: { title: string; body: string; pinned?: boolean; publish?: boolean },
+  input: { title: string; body: string; pinned?: boolean; publish?: boolean; lineBroadcast?: boolean },
   actorRole: string,
-): Promise<AnnouncementDto> {
+): Promise<AnnouncementResult> {
   assertPermission(actorRole, "announcements", "create");
   const id = newId("ann");
   const ts = nowIso();
@@ -36,7 +42,7 @@ export async function createAnnouncement(
   )
     .bind(id, input.title.trim(), input.body.trim(), input.pinned ? 1 : 0, publishedAt, ts, ts)
     .run();
-  return mapAnnouncement({
+  const announcement = mapAnnouncement({
     id,
     title: input.title,
     body: input.body,
@@ -45,14 +51,24 @@ export async function createAnnouncement(
     created_at: ts,
     updated_at: ts,
   });
+
+  let lineBroadcast: LineBroadcastResult | undefined;
+  if (input.publish && input.lineBroadcast !== false) {
+    lineBroadcast = await broadcastAnnouncement(env, {
+      title: announcement.title,
+      body: announcement.body,
+    });
+  }
+
+  return { announcement, lineBroadcast };
 }
 
 export async function updateAnnouncement(
   env: Env,
   id: string,
-  input: { title?: string; body?: string; pinned?: boolean; publish?: boolean },
+  input: { title?: string; body?: string; pinned?: boolean; publish?: boolean; lineBroadcast?: boolean },
   actorRole: string,
-): Promise<AnnouncementDto> {
+): Promise<AnnouncementResult> {
   assertPermission(actorRole, "announcements", "update");
   const existing = await env.DB.prepare(`SELECT * FROM announcements WHERE id = ?`).bind(id).first();
   if (!existing) throw new AppError("ไม่พบประกาศ", 404);
@@ -60,6 +76,7 @@ export async function updateAnnouncement(
   const title = input.title?.trim() ?? String(existing.title);
   const body = input.body?.trim() ?? String(existing.body);
   const pinned = input.pinned === undefined ? existing.pinned : input.pinned ? 1 : 0;
+  const wasPublished = !!existing.published_at;
   let publishedAt = existing.published_at;
   if (input.publish) publishedAt = ts;
   await env.DB.prepare(
@@ -67,7 +84,23 @@ export async function updateAnnouncement(
   )
     .bind(title, body, pinned, publishedAt, ts, id)
     .run();
-  return mapAnnouncement({ ...existing, title, body, pinned, published_at: publishedAt, updated_at: ts });
+  const announcement = mapAnnouncement({
+    ...existing,
+    title,
+    body,
+    pinned,
+    published_at: publishedAt,
+    updated_at: ts,
+  });
+
+  let lineBroadcast: LineBroadcastResult | undefined;
+  const newlyPublished = input.publish && !wasPublished;
+  const rebroadcast = input.publish && input.lineBroadcast === true;
+  if ((newlyPublished || rebroadcast) && input.lineBroadcast !== false) {
+    lineBroadcast = await broadcastAnnouncement(env, { title, body });
+  }
+
+  return { announcement, lineBroadcast };
 }
 
 export async function deleteAnnouncement(env: Env, id: string, actorRole: string): Promise<void> {

@@ -20,7 +20,12 @@ VITE_LIFF_ID=1234567890-abcdefgh
 ## 3. Messaging API Channel
 
 - Channel ID → `LINE_CHANNEL_ID` ใน wrangler secrets
-- Channel Secret → ใช้ verify idToken (server-side)
+- Channel access token (Issue) → `LINE_CHANNEL_ACCESS_TOKEN` ใน wrangler secrets
+- ใช้ broadcast Flex ประกาศเมื่อ CMS กด "เผยแพร่ + ส่ง LINE"
+
+```bash
+wrangler secret put LINE_CHANNEL_ACCESS_TOKEN
+```
 
 ## 4. Rich Menu (2500×1686)
 
@@ -35,10 +40,17 @@ VITE_LIFF_ID=1234567890-abcdefgh
 | จองพื้นที่ | `https://<domain>/liff/booking` |
 | ติดต่อนิติ | `https://<domain>/liff/contact` |
 
+สร้าง/อัปเดตผ่าน API (ต้องมี `LINE_CHANNEL_ACCESS_TOKEN` ใน `.dev.vars`):
+
+```bash
+./scripts/setup-richmenu.sh
+```
+
 ## 5. Deploy checklist
 
 - [ ] `wrangler secret put SESSION_SECRET`
 - [ ] `wrangler secret put LINE_CHANNEL_ID`
+- [ ] `wrangler secret put LINE_CHANNEL_ACCESS_TOKEN`
 - [ ] D1 migrations applied on remote
 - [ ] Seed super_admin user
 - [ ] LIFF endpoint HTTPS ตรงกับที่ลงทะเบียน

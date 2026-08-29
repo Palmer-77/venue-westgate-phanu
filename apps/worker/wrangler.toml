@@ -15,6 +15,7 @@ migrations_dir = "migrations"
 # bucket_name = "venue-westgate-media"
 
 [vars]
+PUBLIC_APP_URL = "https://venue-westgate.porndittha77.workers.dev"
 
 [assets]
 directory = "../web/dist"

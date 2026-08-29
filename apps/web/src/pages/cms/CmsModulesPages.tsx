@@ -6,7 +6,7 @@ import type {
   UserDto,
 } from "@vwg/shared";
 import { CMS_ROLE_LABELS, type CmsRole } from "@vwg/shared";
-import { api } from "../../lib/api";
+import { api, ApiError } from "../../lib/api";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 
@@ -14,22 +14,52 @@ export function CmsAnnouncementsPage() {
   const qc = useQueryClient();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [feedback, setFeedback] = useState<{ type: "ok" | "warn" | "err"; text: string } | null>(
+    null,
+  );
   const { data } = useQuery({
     queryKey: ["announcements"],
     queryFn: () => api.get<{ announcements: AnnouncementDto[] }>("/announcements"),
   });
   const create = useMutation({
     mutationFn: () =>
-      api.post("/announcements", { title, body, publish: true }),
-    onSuccess: () => {
+      api.post<{
+        announcement: AnnouncementDto;
+        lineBroadcast?: { sent: boolean; error?: string; reason?: string; skipped?: boolean };
+      }>("/announcements", { title, body, publish: true, lineBroadcast: true }),
+    onSuccess: (res) => {
       setTitle("");
       setBody("");
       void qc.invalidateQueries({ queryKey: ["announcements"] });
+      const lb = res.lineBroadcast;
+      if (!lb) {
+        setFeedback({ type: "ok", text: "เผยแพร่แล้ว" });
+      } else if (lb.sent) {
+        setFeedback({ type: "ok", text: "เผยแพร่แล้ว และส่ง Flex ไป LINE OA แล้ว" });
+      } else if (lb.skipped) {
+        setFeedback({
+          type: "warn",
+          text: `เผยแพร่แล้ว แต่ยังไม่ส่ง LINE: ${lb.reason ?? "ไม่ได้ตั้ง access token"}`,
+        });
+      } else {
+        setFeedback({
+          type: "err",
+          text: `เผยแพร่แล้ว แต่ส่ง LINE ไม่สำเร็จ: ${lb.error ?? "unknown"}`,
+        });
+      }
     },
+    onError: (e) =>
+      setFeedback({
+        type: "err",
+        text: e instanceof ApiError ? e.message : "เผยแพร่ไม่สำเร็จ",
+      }),
   });
   return (
     <div>
       <h1 className="font-display text-2xl font-extrabold">ประกาศข่าวสาร</h1>
+      <p className="mt-1 text-sm text-[var(--color-muted)]">
+        เผยแพร่แล้วจะ broadcast Flex Message ไปเพื่อน OA ทุกคน
+      </p>
       <Card className="mt-4 space-y-2">
         <input
           className="w-full rounded border p-2"
@@ -43,8 +73,28 @@ export function CmsAnnouncementsPage() {
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
-        <Button variant="primary" onClick={() => create.mutate()} disabled={!title || !body}>
-          เผยแพร่
+        {feedback ? (
+          <p
+            className={`text-sm font-semibold ${
+              feedback.type === "ok"
+                ? "text-[var(--color-brand)]"
+                : feedback.type === "warn"
+                  ? "text-amber-700"
+                  : "text-[var(--color-deficit)]"
+            }`}
+          >
+            {feedback.text}
+          </p>
+        ) : null}
+        <Button
+          variant="primary"
+          onClick={() => {
+            setFeedback(null);
+            create.mutate();
+          }}
+          disabled={!title || !body || create.isPending}
+        >
+          {create.isPending ? "กำลังส่ง..." : "เผยแพร่ + ส่ง LINE"}
         </Button>
       </Card>
       <div className="mt-4 space-y-2">

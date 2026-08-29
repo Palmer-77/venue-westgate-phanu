@@ -4,6 +4,8 @@ export type Env = {
   MEDIA?: R2Bucket;
   SESSION_SECRET: string;
   LINE_CHANNEL_ID?: string;
+  LINE_CHANNEL_ACCESS_TOKEN?: string;
+  PUBLIC_APP_URL?: string;
 };
 
 export type Variables = {

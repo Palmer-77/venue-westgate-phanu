@@ -1,2 +1,3 @@
 SESSION_SECRET=dev-secret-change-me-in-production
 # LINE_CHANNEL_ID=your-line-channel-id
+# LINE_CHANNEL_ACCESS_TOKEN=issue-from-line-developers-console

@@ -533,10 +533,11 @@ api.post("/announcements", async (c) => {
       body: z.string().min(1),
       pinned: z.boolean().optional(),
       publish: z.boolean().optional(),
+      lineBroadcast: z.boolean().optional(),
     })
     .parse(await c.req.json());
-  const ann = await createAnnouncement(c.env, body, c.get("userRole"));
-  return c.json({ announcement: ann }, 201);
+  const result = await createAnnouncement(c.env, body, c.get("userRole"));
+  return c.json(result, 201);
 });
 api.patch("/announcements/:id", async (c) => {
   const body = z
@@ -545,10 +546,11 @@ api.patch("/announcements/:id", async (c) => {
       body: z.string().min(1).optional(),
       pinned: z.boolean().optional(),
       publish: z.boolean().optional(),
+      lineBroadcast: z.boolean().optional(),
     })
     .parse(await c.req.json());
-  const ann = await updateAnnouncement(c.env, c.req.param("id"), body, c.get("userRole"));
-  return c.json({ announcement: ann });
+  const result = await updateAnnouncement(c.env, c.req.param("id"), body, c.get("userRole"));
+  return c.json(result);
 });
 api.delete("/announcements/:id", async (c) => {
   await deleteAnnouncement(c.env, c.req.param("id"), c.get("userRole"));
