@@ -36,72 +36,14 @@ export type HouseMemberDto = {
   updatedAt: string;
 };
 
-export type FinanceSnapshotStatus = "draft" | "published" | "archived";
-
-export type BudgetItem = {
-  label: string;
-  spent: number;
-  budget: number;
-};
-
-export type BudgetOption = {
-  label: string;
-  items: { name: string; amount: number; note?: string }[];
-  total: number;
-  fundRemaining: number;
-};
-
-export type SavingsOption = {
-  title: string;
-  summary: string;
-  details?: string;
-};
-
-export type FinanceSnapshotDto = {
+export type FinanceDocumentDto = {
   id: string;
-  status: FinanceSnapshotStatus;
-  periodLabel: string;
-  netAmount: number;
-  income: number;
-  expense: number;
-  runRateNet?: number | null;
-  runRateIncome?: number | null;
-  runRateExpense?: number | null;
-  balanceSheet?: {
-    assets: number;
-    liabilities: number;
-    equity: number;
-  } | null;
-  budgetItems: BudgetItem[];
-  budgetOptions: BudgetOption[];
-  savingsOptions: SavingsOption[];
-  sourceFileHash?: string | null;
-  importedBy?: string | null;
-  publishedAt?: string | null;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type FinanceManualInput = {
-  periodLabel: string;
-  income: number;
-  expense: number;
-  netAmount?: number;
-  runRateIncome?: number | null;
-  runRateExpense?: number | null;
-  runRateNet?: number | null;
-  balanceSheet?: {
-    assets: number;
-    liabilities: number;
-    equity: number;
-  } | null;
-  budgetItems: BudgetItem[];
-};
-
-export type FinanceImportPreview = {
-  warnings: string[];
-  errors: string[];
-  snapshot: Omit<FinanceSnapshotDto, "id" | "status" | "createdAt" | "updatedAt">;
+  title: string;
+  periodLabel: string | null;
+  fileName: string;
+  fileSize: number;
+  uploadedAt: string;
+  uploadedBy?: string;
 };
 
 export type AnnouncementDto = {
@@ -112,58 +54,6 @@ export type AnnouncementDto = {
   publishedAt?: string | null;
   createdAt: string;
   updatedAt: string;
-};
-
-export type PaymentInfoDto = {
-  id: string;
-  bankName: string;
-  accountName: string;
-  accountNumber: string;
-  qrImageKey?: string | null;
-  instructions?: string | null;
-  sortOrder: number;
-  active: boolean;
-};
-
-export type PaymentPeriodStatus = "open" | "upcoming" | "closed";
-
-export type PaymentPeriodDto = {
-  id: string;
-  label: string;
-  amount: number;
-  uploadStart: string;
-  uploadEnd: string;
-  status: PaymentPeriodStatus;
-  instructions?: string | null;
-  active: boolean;
-};
-
-export type PaymentSlipStatus = "pending" | "approved" | "rejected";
-
-export const PAYMENT_SLIP_STATUS_LABELS: Record<PaymentSlipStatus, string> = {
-  pending: "รอตรวจสอบ",
-  approved: "อนุมัติแล้ว",
-  rejected: "ไม่อนุมัติ",
-};
-
-export type PaymentSlipDto = {
-  id: string;
-  periodId: string;
-  periodLabel: string;
-  houseNo: string;
-  amount: number;
-  status: PaymentSlipStatus;
-  lineUserId?: string | null;
-  lineDisplayName?: string | null;
-  adminNote?: string | null;
-  hasImage: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type PublicPaymentDto = {
-  accounts: PaymentInfoDto[];
-  currentPeriod: PaymentPeriodDto | null;
 };
 
 export type ContactDto = {
@@ -275,4 +165,74 @@ export type BookingDto = {
   note?: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+export type HouseActivityDto = {
+  id: string;
+  kind: "booking" | "repair";
+  title: string;
+  description: string;
+  status: BookingStatus | RepairTicketStatus;
+  houseNo: string;
+  lineUserId: string | null;
+  lineDisplayName: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type DashboardSummaryDto = {
+  generatedAt: string;
+  attentionTotal: number;
+  counts: {
+    residentsPending: number;
+    residentsApproved: number;
+    repairsOpen: number;
+    repairsInProgress: number;
+    repairsResolved: number;
+    bookingsPending: number;
+    bookingsApproved: number;
+    financeDocuments: number;
+    announcementsPublished: number;
+    announcementsDraft: number;
+    contactsActive: number;
+    usersActive: number;
+  };
+  recent: {
+    pendingResidents: Array<{
+      id: string;
+      houseNo: string;
+      residentName: string;
+      displayName: string;
+      createdAt: string;
+    }>;
+    openRepairs: Array<{
+      id: string;
+      houseNo: string;
+      categoryName: string;
+      description: string;
+      status: RepairTicketStatus;
+      createdAt: string;
+    }>;
+    pendingBookings: Array<{
+      id: string;
+      houseNo: string;
+      facilityName: string;
+      slotDate: string;
+      startTime: string;
+      endTime: string;
+      createdAt: string;
+    }>;
+    latestDocuments: Array<{
+      id: string;
+      title: string;
+      periodLabel: string | null;
+      uploadedAt: string;
+    }>;
+    latestAnnouncements: Array<{
+      id: string;
+      title: string;
+      publishedAt: string | null;
+      createdAt: string;
+    }>;
+  };
 };

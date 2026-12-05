@@ -33,7 +33,7 @@ export function LiffRegisterPage() {
   if (loading) {
     return (
       <LiffShell title="ลงทะเบียนลูกบ้าน" backTo="/liff">
-        <p className="text-[var(--color-muted)]">กำลังโหลด...</p>
+        <p className="text-[var(--color-muted)]">กำลังโหลด…</p>
       </LiffShell>
     );
   }
@@ -42,10 +42,10 @@ export function LiffRegisterPage() {
     return (
       <LiffShell title="ลงทะเบียนลูกบ้าน" backTo="/liff">
         <div className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-panel)] p-5 text-center">
-          <div className="text-4xl">✅</div>
+          <div className="border-b-[var(--rule-bar)] border-[var(--color-rule)] pb-3 text-left text-sm font-bold text-[var(--color-muted)]">ลงทะเบียนแล้ว</div>
           <h2 className="mt-3 font-display text-lg font-extrabold">ลงทะเบียนแล้ว</h2>
           <p className="mt-2 text-sm text-[var(--color-muted)]">
-            บ้าน {member.houseNo} · {member.residentName}
+            บ้าน {member.houseNo}, {member.residentName}
           </p>
           <Link to="/liff" className="mt-4 inline-block">
             <Button variant="primary">กลับหน้าหลัก</Button>
@@ -59,10 +59,10 @@ export function LiffRegisterPage() {
     return (
       <LiffShell title="ลงทะเบียนลูกบ้าน" backTo="/liff">
         <div className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-panel)] p-5 text-center">
-          <div className="text-4xl">⏳</div>
+          <div className="border-b-[var(--rule-bar)] border-[var(--color-rule)] pb-3 text-left text-sm font-bold text-[var(--color-muted)]">อยู่ระหว่างตรวจสอบ</div>
           <h2 className="mt-3 font-display text-lg font-extrabold">รออนุมัติจากนิติ</h2>
           <p className="mt-2 text-sm text-[var(--color-muted)]">
-            บ้าน {member.houseNo} · {member.residentName}
+            บ้าน {member.houseNo}, {member.residentName}
           </p>
           <Link to="/liff" className="mt-4 inline-block text-sm font-bold text-[var(--color-brand)]">
             กลับหน้าหลัก
@@ -76,7 +76,7 @@ export function LiffRegisterPage() {
     <LiffShell title="ลงทะเบียนลูกบ้าน" backTo="/liff">
       {user ? (
         <p className="mb-4 text-sm text-[var(--color-muted)]">
-          สวัสดี {user.displayName} — กรอกข้อมูลลูกบ้านเพื่อขอใช้งาน
+          สวัสดี {user.displayName}, กรอกข้อมูลลูกบ้านเพื่อขอใช้งาน
         </p>
       ) : null}
 
@@ -112,13 +112,13 @@ export function LiffRegisterPage() {
         </label>
 
         <p className="text-xs text-[var(--color-muted)]">
-          หลายคนในบ้านเดียวกันสามารถลงทะเบียนแยก LINE ได้ — นิติจะอนุมัติทีละคน
+          บ้านเลขที่เดียวกันจะถูกรวมเป็นกลุ่มเดียวกันและเห็นประวัติจอง/แจ้งซ่อมร่วมกัน แต่ละ LINE ID จะได้รับการอนุมัติแยกเป็นรายคน
         </p>
 
         {error ? <p className="text-sm text-[var(--color-deficit)]">{error}</p> : null}
 
         <Button type="submit" variant="primary" className="w-full" disabled={submit.isPending}>
-          {submit.isPending ? "กำลังส่งคำขอ..." : "ส่งคำขอลงทะเบียน"}
+          {submit.isPending ? "กำลังส่งคำขอ…" : "ส่งคำขอลงทะเบียน"}
         </Button>
       </form>
     </LiffShell>

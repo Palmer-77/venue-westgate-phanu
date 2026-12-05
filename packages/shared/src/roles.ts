@@ -3,11 +3,11 @@ export type CmsRole =
   | "committee"
   | "finance_officer"
   | "editor"
-  | "maintenance";
+  | "maintenance"
+  | "juristic";
 
 export type ModuleKey =
   | "finance"
-  | "payment"
   | "announcements"
   | "repairs"
   | "booking"
@@ -28,12 +28,12 @@ export const CMS_ROLE_LABELS: Record<CmsRole, string> = {
   finance_officer: "ฝ่ายการเงิน",
   editor: "ผู้แก้ไขข่าว",
   maintenance: "ฝ่ายซ่อมบำรุง",
+  juristic: "นิติบุคคล",
 };
 
 const PERMISSIONS: Record<CmsRole, Partial<Record<ModuleKey, PermissionAction[]>>> = {
   super_admin: {
-    finance: ["read", "create", "update", "delete", "publish"],
-    payment: ["read", "create", "update", "delete"],
+    finance: ["read", "create"],
     announcements: ["read", "create", "update", "delete", "publish"],
     repairs: ["read", "create", "update", "delete"],
     booking: ["read", "create", "update", "delete"],
@@ -43,7 +43,6 @@ const PERMISSIONS: Record<CmsRole, Partial<Record<ModuleKey, PermissionAction[]>
   },
   committee: {
     finance: ["read"],
-    payment: ["read", "create", "update"],
     announcements: ["read", "create", "update", "publish"],
     repairs: ["read", "update"],
     booking: ["read", "create", "update", "delete"],
@@ -52,8 +51,7 @@ const PERMISSIONS: Record<CmsRole, Partial<Record<ModuleKey, PermissionAction[]>
     users: ["read"],
   },
   finance_officer: {
-    finance: ["read", "create", "update", "publish"],
-    payment: ["read"],
+    finance: ["read", "create"],
     announcements: ["read"],
     repairs: ["read"],
     booking: ["read"],
@@ -63,7 +61,6 @@ const PERMISSIONS: Record<CmsRole, Partial<Record<ModuleKey, PermissionAction[]>
   },
   editor: {
     finance: ["read"],
-    payment: ["read"],
     announcements: ["read", "create", "update", "publish"],
     repairs: ["read"],
     booking: ["read"],
@@ -73,12 +70,20 @@ const PERMISSIONS: Record<CmsRole, Partial<Record<ModuleKey, PermissionAction[]>
   },
   maintenance: {
     finance: ["read"],
-    payment: ["read"],
     announcements: ["read"],
     repairs: ["read", "update"],
     booking: ["read", "update"],
     contacts: ["read"],
     residents: ["read"],
+    users: [],
+  },
+  juristic: {
+    finance: ["read", "create"],
+    announcements: ["read", "create", "update", "publish"],
+    repairs: ["read", "create", "update"],
+    booking: ["read", "create", "update"],
+    contacts: ["read", "create", "update"],
+    residents: ["read", "create", "update"],
     users: [],
   },
 };

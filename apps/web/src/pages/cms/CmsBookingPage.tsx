@@ -43,7 +43,7 @@ export function CmsBookingPage() {
     <div className="mx-auto max-w-4xl">
       <h1 className="font-display text-2xl font-extrabold">จองพื้นที่ส่วนกลาง</h1>
       <p className="mt-1 text-sm text-[var(--color-muted)]">
-        ตั้งเวลาเปิดประจำครั้งเดียว — ลูกบ้านจองได้ทันที ปิดเฉพาะวันพิเศษเมื่อจำเป็น
+        ตั้งเวลาเปิดประจำครั้งเดียว ลูกบ้านจองได้ทันที ปิดเฉพาะวันพิเศษเมื่อจำเป็น
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2">
@@ -94,7 +94,7 @@ function TabButton({
     >
       {children}
       {badge ? (
-        <span className="rounded-full bg-[var(--color-deficit)] px-2 py-0.5 text-xs text-white">
+        <span className="rounded-full bg-[var(--color-deficit)] px-2 py-0.5 text-xs text-[var(--vnwg-white)]">
           {badge}
         </span>
       ) : null}
@@ -158,13 +158,13 @@ function RequestsTab() {
               <div>
                 <div className="font-display text-lg font-bold">{b.facilityName}</div>
                 <div className="mt-1 text-sm">
-                  {formatThaiDayMonth(b.slotDate)} ·{" "}
+                  {formatThaiDayMonth(b.slotDate)}, {" "}
                   {formatTimeRange(b.startTime, b.endTime)}
                 </div>
                 <div className="mt-2 text-sm">
                   บ้าน <span className="font-bold">{b.houseNo}</span>
                   {b.lineDisplayName ? (
-                    <span className="text-[var(--color-muted)]"> · {b.lineDisplayName}</span>
+                    <span className="text-[var(--color-muted)]">, LINE: {b.lineDisplayName}</span>
                   ) : null}
                 </div>
                 {b.note ? (
@@ -320,13 +320,13 @@ function HoursTab({ canEdit }: { canEdit: boolean }) {
               className="text-sm font-bold text-[var(--color-brand)]"
               onClick={applyWeekdays}
             >
-              ตั้ง จ–ศ ทุกช่วง
+              ตั้งวันทำงานทุกช่วง
             </button>
           ) : null}
         </div>
 
         <p className="text-sm text-[var(--color-muted)]">
-          เลือกช่วงเวลาที่เปิดให้จองในแต่ละวัน — ระบบจะใช้ซ้ำทุกสัปดาห์โดยอัตโนมัติ
+          เลือกช่วงเวลาที่เปิดให้จองในแต่ละวัน ระบบจะใช้ซ้ำทุกสัปดาห์โดยอัตโนมัติ
         </p>
 
         <div className="overflow-x-auto">
@@ -451,7 +451,7 @@ function BlocksTab({ canEdit }: { canEdit: boolean }) {
         <Card className="space-y-4">
           <h2 className="font-display font-bold">ปิดวันพิเศษ</h2>
           <p className="text-sm text-[var(--color-muted)]">
-            ใช้เมื่อซ่อมบำรุงหรือมีกิจกรรม — ลูกบ้านจะจองวันนั้นไม่ได้
+            ใช้เมื่อซ่อมบำรุงหรือมีกิจกรรม ลูกบ้านจะจองวันนั้นไม่ได้
           </p>
           <div className="grid gap-3 md:grid-cols-2">
             <label className="block text-sm">
@@ -521,11 +521,9 @@ function BlocksTab({ canEdit }: { canEdit: boolean }) {
         ) : (
           blocks.map((b) => (
             <Card key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-              <div>
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">{b.facilityName}</span>
-                <span className="mx-2 text-[var(--color-muted)]">·</span>
                 <span>{formatThaiDayMonth(b.blockDate)}</span>
-                <span className="mx-2 text-[var(--color-muted)]">·</span>
                 <span className="text-sm">
                   {!b.startTime ? "ทั้งวัน" : formatTimeRange(b.startTime, b.endTime!)}
                 </span>
@@ -553,12 +551,12 @@ function BlocksTab({ canEdit }: { canEdit: boolean }) {
 function statusColor(status: BookingStatus): string {
   switch (status) {
     case "pending":
-      return "bg-amber-100 text-amber-800";
+      return "bg-[var(--color-paper-2)] text-[var(--color-ink)]";
     case "approved":
-      return "bg-green-100 text-green-800";
+      return "bg-[var(--color-accent)] text-[var(--color-accent-ink)]";
     case "rejected":
-      return "bg-red-100 text-red-800";
+      return "bg-[var(--color-deficit-bg)] text-[var(--color-deficit)]";
     default:
-      return "bg-gray-100 text-gray-600";
+      return "bg-[var(--color-paper-2)] text-[var(--color-muted)]";
   }
 }

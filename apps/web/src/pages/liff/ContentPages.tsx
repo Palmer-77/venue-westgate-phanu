@@ -43,7 +43,7 @@ export function LiffContactPage() {
         {(data?.contacts ?? []).map((c) => (
           <div
             key={c.id}
-            className="rounded-[var(--radius-md)] bg-[var(--color-tile-pink)] p-4"
+            className="border-[var(--rule-bar)] border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4"
           >
             <div className="font-display font-bold">{c.name}</div>
             <div className="text-sm opacity-80">{c.roleLabel}</div>

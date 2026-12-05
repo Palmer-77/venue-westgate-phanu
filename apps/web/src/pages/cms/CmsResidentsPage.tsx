@@ -7,7 +7,6 @@ import {
 } from "@vwg/shared";
 import { api, ApiError } from "../../lib/api";
 import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
 import { useAuth } from "../../lib/auth";
 import { useCan } from "../../lib/permissions";
 
@@ -24,45 +23,72 @@ export function CmsResidentsPage() {
   const canUpdate = useCan(user?.role, "residents", "update");
   const [tab, setTab] = useState<Tab>("pending");
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["residents", tab],
     queryFn: () => api.get<{ members: HouseMemberDto[] }>(`/residents?status=${tab}`),
   });
 
   const members = data?.members ?? [];
+  const houseGroups = Array.from(
+    members.reduce((groups, member) => {
+      const group = groups.get(member.houseId) ?? { houseId: member.houseId, houseNo: member.houseNo, members: [] as HouseMemberDto[] };
+      group.members.push(member);
+      groups.set(member.houseId, group);
+      return groups;
+    }, new Map<string, { houseId: string; houseNo: string; members: HouseMemberDto[] }>()).values(),
+  );
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="font-display text-2xl font-extrabold">ลูกบ้าน (LIFF)</h1>
-      <p className="mt-1 text-sm text-[var(--color-muted)]">
-        อนุมัติการลงทะเบียนจาก LINE — หลายคนในบ้านเดียวกันลงทะเบียนแยกได้
-      </p>
+    <div className="cms-residents-page mx-auto max-w-4xl">
+      <div className="cms-residents-heading">
+        <div>
+          <p className="cms-page-kicker">RESIDENT ACCESS</p>
+          <h1 className="font-display text-3xl font-extrabold">จัดการลูกบ้าน</h1>
+          <p className="mt-2 max-w-2xl text-sm text-[var(--color-muted)]">
+            ดูคำขอจาก LINE และจัดสมาชิกตามบ้านเลขที่ · ยืนยัน LINE ID แยกเป็นรายคน
+          </p>
+        </div>
+        <div className="cms-residents-count"><span>ในสถานะนี้</span><strong>{isLoading ? "—" : members.length}</strong><span>รายการ</span></div>
+      </div>
 
-      <div className="mt-4 flex rounded-[var(--radius-md)] bg-[var(--color-panel)] p-1">
+      <div className="cms-resident-tabs" role="tablist" aria-label="สถานะลูกบ้าน">
         {TABS.map((t) => (
           <button
             key={t.key}
             type="button"
-            className={`flex-1 rounded-[var(--radius-sm)] py-2 text-sm font-bold ${
-              tab === t.key
-                ? "bg-[var(--color-brand-soft)] text-[var(--color-brand)]"
-                : "text-[var(--color-muted)]"
-            }`}
+            role="tab"
+            aria-selected={tab === t.key}
+            className="cms-resident-tab"
             onClick={() => setTab(t.key)}
           >
-            {t.label}
+            {t.label}{tab === t.key && !isLoading ? <span className="cms-tab-count">{members.length}</span> : null}
           </button>
         ))}
       </div>
 
       {isLoading ? (
-        <p className="mt-6 text-[var(--color-muted)]">กำลังโหลด...</p>
+        <div className="cms-resident-state"><span className="cms-state-mark is-loading" aria-hidden="true">•••</span><strong>กำลังโหลดคำขอ</strong><span>กำลังจัดกลุ่มสมาชิกตามบ้านเลขที่</span></div>
+      ) : isError ? (
+        <div className="cms-resident-state"><span className="cms-state-mark is-error" aria-hidden="true">!</span><strong>โหลดรายการไม่สำเร็จ</strong><span>ลองเปิดหน้านี้อีกครั้ง</span></div>
       ) : members.length === 0 ? (
-        <Card className="mt-6 text-center text-[var(--color-muted)]">ไม่มีรายการ</Card>
+        <div className="cms-resident-state">
+          <span className="cms-state-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="m4 14 12-9 12 9v13H4V14Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><path d="M12 27v-8h8v8M4 14h24" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><path d="M8 11V7h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></span>
+          <strong>{tab === "pending" ? "ไม่มีคำขอรออนุมัติ" : tab === "approved" ? "ยังไม่มีสมาชิกที่อนุมัติ" : "ไม่มีรายการที่ไม่อนุมัติ"}</strong>
+          <span>{tab === "pending" ? "เมื่อมีลูกบ้านลงทะเบียนใหม่ คำขอจะถูกรวมไว้ตามบ้านเลขที่ตรงนี้" : tab === "approved" ? "สมาชิกที่ผ่านการตรวจสอบแล้วจะแสดงในรายการนี้" : "คำขอที่ไม่ผ่านการอนุมัติจะแสดงในรายการนี้"}</span>
+          {tab !== "pending" ? <Button className="mt-2" onClick={() => setTab("pending")}>กลับไปคิวรออนุมัติ</Button> : <span className="cms-empty-note">สมาชิกบ้านเดียวกันจะเห็นกิจกรรมบ้านร่วมกันหลังได้รับอนุมัติ</span>}
+        </div>
       ) : (
-        <div className="mt-6 space-y-3">
-          {members.map((m) => (
-            <MemberCard key={m.id} member={m} canUpdate={canUpdate} tab={tab} />
+        <div className="mt-6 space-y-4">
+          {houseGroups.map((group) => (
+            <section key={group.houseId} className="cms-resident-house">
+              <header className="flex items-center justify-between gap-3 border-b border-[var(--color-rule)] bg-[var(--color-paper-2)] px-4 py-3">
+                <div><h2 className="font-display font-bold">บ้าน {group.houseNo}</h2><p className="mt-0.5 text-xs text-[var(--color-muted)]">คำขอลงทะเบียนจากบ้านเลขที่นี้</p></div>
+                <span className="rounded-full bg-[var(--vnwg-white)] px-3 py-1 text-xs font-bold text-[var(--vnwg-navy)]">{group.members.length} รายการ</span>
+              </header>
+              {group.members.map((m) => (
+                <MemberCard key={m.id} member={m} canUpdate={canUpdate} tab={tab} />
+              ))}
+            </section>
           ))}
         </div>
       )}
@@ -94,16 +120,14 @@ function MemberCard({
   });
 
   return (
-    <Card>
+    <div className="border-b border-[var(--color-rule)] p-4 last:border-b-0">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <div className="font-display text-lg font-extrabold">
-            บ้าน {member.houseNo}
-          </div>
+          <div className="font-display font-bold">{member.residentName}</div>
           <div className="mt-1 text-sm">
-            {member.residentName}{" "}
-            <span className="text-[var(--color-muted)]">· LINE: {member.displayName}</span>
+            <span className="text-[var(--color-muted)]">LINE: {member.displayName}</span>
           </div>
+          <div className="mt-1 break-all text-[11px] text-[var(--color-muted)]">LINE user ID · {member.lineUserId}</div>
         </div>
         <span className="rounded-full bg-[var(--color-paper)] px-2 py-0.5 text-xs font-bold">
           {RESIDENT_STATUS_LABELS[member.status]}
@@ -148,6 +172,6 @@ function MemberCard({
           หมายเหตุ: {member.adminNote}
         </p>
       ) : null}
-    </Card>
+    </div>
   );
 }

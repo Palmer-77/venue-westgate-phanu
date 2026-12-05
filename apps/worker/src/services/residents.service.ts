@@ -5,6 +5,7 @@ import {
   type ResidentMemberStatus,
 } from "@vwg/shared";
 import { AppError, newId, type Env } from "../lib/env";
+import { notifyResidentApproved } from "./line.service";
 
 export function normalizeHouseNo(houseNo: string): string {
   return houseNo.trim().replace(/\s+/g, " ");
@@ -202,5 +203,18 @@ export async function updateMemberStatus(
     .bind(memberId)
     .first<Record<string, unknown>>();
   if (!row) throw new AppError("ไม่พบรายการ", 404);
-  return mapMember(row);
+  const member = mapMember(row);
+
+  if (status === "approved") {
+    const lineResult = await notifyResidentApproved(env, {
+      lineUserId: member.lineUserId,
+      residentName: member.residentName,
+      houseNo: member.houseNo,
+    });
+    if (!lineResult.sent) {
+      console.error("Resident approval LINE notify failed:", lineResult);
+    }
+  }
+
+  return member;
 }

@@ -31,12 +31,6 @@ pnpm dev:web
 # http://localhost:5175
 ```
 
-## Demo login (CMS)
-
-- URL: http://localhost:5175/cms/login
-- `admin` / `1234` (Super Admin)
-- `finance` / `1234` (Finance Officer)
-
 ## LIFF
 
 - URL: http://localhost:5175/liff
@@ -45,13 +39,11 @@ pnpm dev:web
 
 เมื่อไม่มี LINE config — แจ้งซ่อม/จองใช้ dev mode ได้
 
-## Import งบการเงิน
+## เอกสารงบการเงิน
 
-1. CMS → งบการเงิน → Upload Excel
-2. Preview → บันทึก Draft → Publish
-3. LIFF แสดงข้อมูลจาก `/api/public/finance`
-
-ไฟล์อ้างอิง: `ค่าใช้จ่าย Venue Westgate - นิติบุคคล รวม Forecast 70.xlsx`
+1. CMS → งบการเงิน → อัปโหลด PDF
+2. ไฟล์เก็บใน R2 bucket `venue-westgate-finance-pdfs`
+3. ลูกบ้านเปิด Rich Menu → งบการเงิน เพื่อเลือกและ preview PDF ใน LIFF
 
 ## Deploy
 

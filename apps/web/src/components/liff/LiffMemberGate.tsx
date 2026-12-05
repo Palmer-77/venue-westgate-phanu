@@ -18,7 +18,7 @@ export function LiffMemberGate({ title, backTo = "/liff", children }: LiffMember
   if (loading) {
     return (
       <LiffShell title={title} backTo={backTo}>
-        <p className="text-[var(--color-muted)]">กำลังโหลด...</p>
+        <p className="text-[var(--color-muted)]">กำลังโหลด…</p>
       </LiffShell>
     );
   }
@@ -78,7 +78,7 @@ export function LiffMemberGate({ title, backTo = "/liff", children }: LiffMember
 function DevRegisterHint() {
   return (
     <p className="mb-4 rounded-[var(--radius-md)] border border-dashed border-[var(--color-line)] p-3 text-sm text-[var(--color-muted)]">
-      โหมด dev — ลงทะเบียนทดสอบได้ที่{" "}
+      โหมด dev: ลงทะเบียนทดสอบได้ที่{" "}
       <Link to="/liff/register" className="font-bold text-[var(--color-brand)]">
         /liff/register
       </Link>
@@ -96,14 +96,14 @@ function RegisterPrompt({
 }) {
   return (
     <div className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-panel)] p-5 text-center">
-      <div className="text-4xl">{rejected ? "⚠️" : "🏠"}</div>
+      <div className="border-b-[var(--rule-bar)] border-[var(--color-rule)] pb-3 text-left text-sm font-bold text-[var(--color-muted)]">{rejected ? "ตรวจสอบข้อมูล" : "ข้อมูลลูกบ้าน"}</div>
       <h2 className="mt-3 font-display text-lg font-extrabold">
         {rejected ? "การลงทะเบียนไม่ได้รับอนุมัติ" : "ลงทะเบียนลูกบ้านก่อนใช้งาน"}
       </h2>
       <p className="mt-2 text-sm text-[var(--color-muted)]">
         {rejected
           ? "กรุณาตรวจสอบข้อมูลและลงทะเบียนใหม่"
-          : "กรอกบ้านเลขที่และชื่อของคุณ นิติจะตรวจสอบและอนุมัติก่อนใช้งานชำระเงิน จอง และแจ้งซ่อม"}
+          : "กรอกบ้านเลขที่และชื่อของคุณ นิติจะตรวจสอบและอนุมัติก่อนใช้งานจองพื้นที่และแจ้งซ่อม"}
       </p>
       {adminNote ? (
         <p className="mt-3 rounded-[var(--radius-sm)] bg-[var(--color-paper)] p-3 text-sm">
@@ -120,7 +120,7 @@ function RegisterPrompt({
 function PendingScreen({ member }: { member: HouseMemberDto }) {
   return (
     <div className="rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-panel)] p-5 text-center">
-      <div className="text-4xl">⏳</div>
+      <div className="border-b-[var(--rule-bar)] border-[var(--color-rule)] pb-3 text-left text-sm font-bold text-[var(--color-muted)]">อยู่ระหว่างตรวจสอบ</div>
       <h2 className="mt-3 font-display text-lg font-extrabold">รออนุมัติจากนิติ</h2>
       <p className="mt-2 text-sm text-[var(--color-muted)]">
         คำขอของคุณอยู่ระหว่างตรวจสอบ

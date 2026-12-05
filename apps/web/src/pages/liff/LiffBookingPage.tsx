@@ -20,16 +20,12 @@ import { LiffMemberGate } from "../../components/liff/LiffMemberGate";
 
 type Step = "place" | "date" | "time" | "confirm" | "done";
 
-const FACILITY_META: Record<string, { icon: string; color: string; hint: string }> = {
+const FACILITY_META: Record<string, { hint: string }> = {
   fac_club: {
-    icon: "🏠",
-    color: "var(--color-tile-purple)",
-    hint: "ห้องประชุม · จัดกิจกรรม",
+    hint: "ห้องประชุม, จัดกิจกรรม",
   },
   fac_field: {
-    icon: "⚽",
-    color: "var(--color-tile-green)",
-    hint: "ออกกำลังกาย · ใช้สนาม",
+    hint: "ออกกำลังกาย, ใช้สนาม",
   },
 };
 
@@ -110,6 +106,7 @@ function LiffBookingContent({ houseNo }: { houseNo: string }) {
       setStep("done");
       void qc.invalidateQueries({ queryKey: ["public-availability"] });
       void qc.invalidateQueries({ queryKey: ["my-bookings"] });
+      void qc.invalidateQueries({ queryKey: ["house-activity"] });
     },
     onError: (e) =>
       setError(e instanceof ApiError ? e.message : "จองไม่สำเร็จ"),
@@ -129,7 +126,7 @@ function LiffBookingContent({ houseNo }: { houseNo: string }) {
   if (loading) {
     return (
       <LiffShell title="จองพื้นที่ส่วนกลาง" backTo="/liff">
-        <p className="text-[var(--color-muted)]">กำลังโหลด...</p>
+        <p className="text-[var(--color-muted)]">กำลังโหลด…</p>
       </LiffShell>
     );
   }
@@ -138,7 +135,7 @@ function LiffBookingContent({ houseNo }: { houseNo: string }) {
     <LiffShell title="จองพื้นที่ส่วนกลาง" backTo="/liff">
       {user ? (
         <p className="mb-3 text-sm text-[var(--color-muted)]">
-          สวัสดี {user.displayName} · บ้าน {houseNo}
+          สวัสดี {user.displayName}, บ้าน {houseNo}
         </p>
       ) : (
         <p className="mb-3 text-sm text-[var(--color-muted)]">บ้าน {houseNo}</p>
@@ -149,7 +146,7 @@ function LiffBookingContent({ houseNo }: { houseNo: string }) {
           จองใหม่
         </TabBtn>
         <TabBtn active={tab === "mine"} onClick={() => setTab("mine")}>
-          การจองของฉัน
+          การจองของบ้าน
         </TabBtn>
       </div>
 
@@ -167,29 +164,24 @@ function LiffBookingContent({ houseNo }: { houseNo: string }) {
               <div className="grid gap-3">
                 {facilities.map((f) => {
                   const meta = FACILITY_META[f.id] ?? {
-                    icon: "📍",
-                    color: "var(--color-tile-blue)",
                     hint: f.description ?? "",
                   };
                   return (
                     <button
                       key={f.id}
                       type="button"
-                      className="flex min-h-[var(--touch)] items-center gap-4 rounded-[var(--radius-lg)] p-4 text-left transition active:scale-[0.98]"
-                      style={{ background: meta.color }}
+                      className="flex min-h-[var(--touch)] items-center justify-between gap-4 border-[var(--rule-bar)] border-[var(--color-rule)] bg-[var(--color-paper)] p-4 text-left hover:bg-[var(--color-accent)]"
                       onClick={() => {
                         setFacilityId(f.id);
                         setStep("date");
                         setError(null);
                       }}
                     >
-                      <span className="text-3xl" aria-hidden>
-                        {meta.icon}
-                      </span>
                       <div className="min-w-0">
                         <div className="font-display text-lg font-extrabold">{f.name}</div>
                         <div className="text-sm opacity-75">{meta.hint}</div>
                       </div>
+                      <span className="text-sm font-bold">เลือก</span>
                     </button>
                   );
                 })}
@@ -201,7 +193,7 @@ function LiffBookingContent({ houseNo }: { houseNo: string }) {
             <section className="space-y-3">
               <StepBack onClick={() => setStep("place")} />
               <h2 className="font-display text-base font-bold">
-                เลือกวัน — {selectedFacility.name}
+                เลือกวันสำหรับ {selectedFacility.name}
               </h2>
               <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
                 {dates.map((d) => {
@@ -257,10 +249,10 @@ function LiffBookingContent({ houseNo }: { houseNo: string }) {
                 }}
               />
               <h2 className="font-display text-base font-bold">
-                เลือกเวลา — {formatThaiWeekday(date)} {formatThaiDayMonth(date)}
+                เลือกเวลาในวัน {formatThaiWeekday(date)} {formatThaiDayMonth(date)}
               </h2>
               {slotsLoading ? (
-                <p className="text-sm text-[var(--color-muted)]">กำลังโหลดช่วงเวลา...</p>
+                <p className="text-sm text-[var(--color-muted)]">กำลังโหลดช่วงเวลา…</p>
               ) : windowsForDate.length === 0 ? (
                 <EmptySlots hint="วันนี้ไม่เปิดให้จอง ลองเลือกวันอื่น หรือติดต่อนิติ" />
               ) : (
@@ -292,7 +284,7 @@ function LiffBookingContent({ houseNo }: { houseNo: string }) {
                         }}
                       >
                         <span className="font-semibold">
-                          {window.label ? `${window.label} · ` : ""}
+                          {window.label ? `${window.label}: ` : ""}
                           {formatTimeRange(window.startTime, window.endTime)}
                         </span>
                         <span
@@ -318,8 +310,8 @@ function LiffBookingContent({ houseNo }: { houseNo: string }) {
               />
               <h2 className="font-display text-base font-bold">ยืนยันการจอง</h2>
 
-              <div className="rounded-[var(--radius-lg)] bg-[var(--color-tile-purple)] p-4">
-                <div className="text-xs font-bold uppercase opacity-70">สรุป</div>
+              <div className="border-[var(--rule-bar)] border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4">
+                <div className="text-sm font-bold text-[var(--color-muted)]">สรุปรายการ</div>
                 <div className="mt-1 font-display text-lg font-extrabold">
                   {selectedFacility.name}
                 </div>
@@ -366,7 +358,7 @@ function LiffBookingContent({ houseNo }: { houseNo: string }) {
                   void submit.mutate();
                 }}
               >
-                {submit.isPending ? "กำลังส่งคำขอ..." : "ยืนยันจอง"}
+                {submit.isPending ? "กำลังส่งคำขอ…" : "ยืนยันจอง"}
               </Button>
             </section>
           ) : null}
@@ -443,9 +435,7 @@ function StepBack({ onClick }: { onClick: () => void }) {
 function EmptySlots({ hint }: { hint: string }) {
   return (
     <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-line)] p-6 text-center">
-      <div className="text-2xl" aria-hidden>
-        📅
-      </div>
+      <div className="text-sm font-bold text-[var(--color-muted)]">ช่วงเวลาว่าง</div>
       <p className="mt-2 text-sm text-[var(--color-muted)]">{hint}</p>
     </div>
   );
@@ -460,9 +450,7 @@ function SuccessPanel({
 }) {
   return (
     <div className="space-y-4 text-center">
-      <div className="text-4xl" aria-hidden>
-        ✅
-      </div>
+      <div className="border-b-[var(--rule-bar)] border-[var(--color-rule)] pb-3 text-sm font-bold text-[var(--color-muted)]">ส่งคำขอแล้ว</div>
       <h2 className="font-display text-xl font-extrabold">ส่งคำขอจองแล้ว</h2>
       <p className="text-sm text-[var(--color-muted)]">
         สถานะ: {BOOKING_STATUS_LABELS[booking.status]}
@@ -470,7 +458,7 @@ function SuccessPanel({
       <div className="rounded-[var(--radius-lg)] bg-[var(--color-brand-soft)] p-4 text-left text-sm">
         <div className="font-bold">{booking.facilityName}</div>
         <div>
-          {formatThaiDayMonth(booking.slotDate)} ·{" "}
+          {formatThaiDayMonth(booking.slotDate)}, {" "}
           {formatTimeRange(booking.startTime, booking.endTime)}
         </div>
         <div className="mt-1 text-[var(--color-muted)]">บ้าน {booking.houseNo}</div>
@@ -492,7 +480,7 @@ function MyBookingsList({
   if (!bookings.length) {
     return (
       <div className="space-y-4 text-center">
-        <EmptySlots hint="ยังไม่มีการจองของคุณ" />
+        <EmptySlots hint="ยังไม่มีการจองของสมาชิกในบ้านนี้" />
         <Button variant="primary" className="w-full" onClick={onBookAgain}>
           จองพื้นที่
         </Button>
@@ -512,9 +500,9 @@ function MyBookingsList({
             <StatusBadge status={b.status} />
           </div>
           <div className="mt-1 text-sm">
-            {formatThaiDayMonth(b.slotDate)} · {formatTimeRange(b.startTime, b.endTime)}
+            {formatThaiDayMonth(b.slotDate)}, {formatTimeRange(b.startTime, b.endTime)}
           </div>
-          <div className="mt-1 text-xs text-[var(--color-muted)]">บ้าน {b.houseNo}</div>
+          <div className="mt-1 text-xs text-[var(--color-muted)]">บ้าน {b.houseNo} · จองโดย {b.lineDisplayName || "สมาชิกในบ้าน"}</div>
         </article>
       ))}
     </div>
@@ -523,10 +511,10 @@ function MyBookingsList({
 
 function StatusBadge({ status }: { status: BookingDto["status"] }) {
   const colors: Record<BookingDto["status"], string> = {
-    pending: "bg-amber-100 text-amber-800",
-    approved: "bg-green-100 text-green-800",
-    rejected: "bg-red-100 text-red-800",
-    cancelled: "bg-gray-100 text-gray-600",
+    pending: "bg-[var(--color-paper-2)] text-[var(--color-ink)]",
+    approved: "bg-[var(--color-accent)] text-[var(--color-accent-ink)]",
+    rejected: "bg-[var(--color-deficit-bg)] text-[var(--color-deficit)]",
+    cancelled: "bg-[var(--color-paper-2)] text-[var(--color-muted)]",
   };
   return (
     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${colors[status]}`}>

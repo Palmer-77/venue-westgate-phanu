@@ -329,19 +329,19 @@ export async function listBookings(
   return (results ?? []).map(mapBooking);
 }
 
-export async function listBookingsByLineUser(
+export async function listBookingsByHouse(
   env: Env,
-  lineUserId: string,
+  houseNo: string,
 ): Promise<BookingDto[]> {
   const { results } = await env.DB.prepare(
     `SELECT b.*, f.name as facility_name
      FROM bookings b
      JOIN facilities f ON f.id = b.facility_id
-     WHERE b.line_user_id = ?
+     WHERE b.house_no = ?
      ORDER BY b.slot_date DESC, b.start_time DESC
      LIMIT 20`,
   )
-    .bind(lineUserId)
+    .bind(houseNo)
     .all();
   return (results ?? []).map(mapBooking);
 }

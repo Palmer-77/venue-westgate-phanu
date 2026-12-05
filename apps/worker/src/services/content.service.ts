@@ -1,4 +1,4 @@
-import { assertPermission, nowIso, type AnnouncementDto, type ContactDto, type PaymentInfoDto } from "@vwg/shared";
+import { assertPermission, nowIso, type AnnouncementDto, type ContactDto } from "@vwg/shared";
 import { AppError, newId, type Env } from "../lib/env";
 import { broadcastAnnouncement, type LineBroadcastResult } from "./line.service";
 
@@ -106,64 +106,6 @@ export async function updateAnnouncement(
 export async function deleteAnnouncement(env: Env, id: string, actorRole: string): Promise<void> {
   assertPermission(actorRole, "announcements", "delete");
   await env.DB.prepare(`DELETE FROM announcements WHERE id = ?`).bind(id).run();
-}
-
-export async function listPaymentInfo(env: Env, publicOnly = false): Promise<PaymentInfoDto[]> {
-  const sql = publicOnly
-    ? `SELECT * FROM payment_info WHERE active = 1 ORDER BY sort_order ASC`
-    : `SELECT * FROM payment_info ORDER BY sort_order ASC`;
-  const { results } = await env.DB.prepare(sql).all();
-  return (results ?? []).map(mapPayment);
-}
-
-function mapPayment(row: Record<string, unknown>): PaymentInfoDto {
-  return {
-    id: String(row.id),
-    bankName: String(row.bank_name),
-    accountName: String(row.account_name),
-    accountNumber: String(row.account_number),
-    qrImageKey: row.qr_image_key ? String(row.qr_image_key) : null,
-    instructions: row.instructions ? String(row.instructions) : null,
-    sortOrder: Number(row.sort_order),
-    active: !!row.active,
-  };
-}
-
-export async function upsertPaymentInfo(
-  env: Env,
-  input: Omit<PaymentInfoDto, "id"> & { id?: string },
-  actorRole: string,
-): Promise<PaymentInfoDto> {
-  assertPermission(actorRole, "payment", input.id ? "update" : "create");
-  const ts = nowIso();
-  const id = input.id ?? newId("pay");
-  await env.DB.prepare(
-    `INSERT INTO payment_info (id, bank_name, account_name, account_number, qr_image_key, instructions, sort_order, active, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET
-       bank_name = excluded.bank_name,
-       account_name = excluded.account_name,
-       account_number = excluded.account_number,
-       qr_image_key = excluded.qr_image_key,
-       instructions = excluded.instructions,
-       sort_order = excluded.sort_order,
-       active = excluded.active,
-       updated_at = excluded.updated_at`,
-  )
-    .bind(
-      id,
-      input.bankName,
-      input.accountName,
-      input.accountNumber,
-      input.qrImageKey ?? null,
-      input.instructions ?? null,
-      input.sortOrder,
-      input.active ? 1 : 0,
-      ts,
-      ts,
-    )
-    .run();
-  return { ...input, id };
 }
 
 export async function listContacts(env: Env, publicOnly = false): Promise<ContactDto[]> {

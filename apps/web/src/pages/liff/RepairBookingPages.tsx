@@ -35,6 +35,7 @@ function LiffRepairContent({ houseNo }: { houseNo: string }) {
     onSuccess: () => {
       setDone(true);
       void qc.invalidateQueries({ queryKey: ["repair-categories"] });
+      void qc.invalidateQueries({ queryKey: ["house-activity"] });
     },
     onError: (e) =>
       setError(e instanceof ApiError ? e.message : "ส่งไม่สำเร็จ"),
@@ -43,14 +44,14 @@ function LiffRepairContent({ houseNo }: { houseNo: string }) {
   if (loading) {
     return (
       <LiffShell title="แจ้งซ่อม/ปัญหา" backTo="/liff">
-        <p>กำลังโหลด...</p>
+        <p>กำลังโหลด…</p>
       </LiffShell>
     );
   }
 
   const greeting = user ? (
     <p className="mb-3 text-sm text-[var(--color-muted)]">
-      สวัสดี {user.displayName} · บ้าน {houseNo}
+      สวัสดี {user.displayName}, บ้าน {houseNo}
     </p>
   ) : (
     <p className="mb-3 text-sm text-[var(--color-muted)]">บ้าน {houseNo}</p>
@@ -138,7 +139,7 @@ function RepairForm({
           onChange={(e) => setCategoryId(e.target.value)}
           required
         >
-          <option value="">เลือกหมวดหมู่...</option>
+          <option value="">เลือกหมวดหมู่…</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -149,14 +150,14 @@ function RepairForm({
       <Field label="รายละเอียดปัญหา">
         <textarea
           className="min-h-[120px] w-full rounded-[var(--radius-sm)] border border-[var(--color-line)] p-3"
-          placeholder="อธิบายปัญหาที่พบ..."
+          placeholder="อธิบายปัญหาที่พบ…"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           required
         />
       </Field>
       <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-line)] p-6 text-center text-sm text-[var(--color-muted)]">
-        📷 แนบรูปภาพ (ถ้ามี) — เร็วๆ นี้
+        แนบรูปภาพยังไม่เปิดใช้งาน
       </div>
       {error ? <p className="text-sm text-[var(--color-deficit)]">{error}</p> : null}
       {done ? (

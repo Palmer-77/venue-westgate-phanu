@@ -1,0 +1,109 @@
+{
+  "target": "Venue Westgate resident LIFF and staff CMS app screens",
+  "git": "clean at preflight; branch palm-abbon/remove-common-fee-hallmark",
+  "history": [
+    {
+      "source": "apps/web/src/App.tsx:71",
+      "fact": "CMS routes and permission shell"
+    },
+    {
+      "source": "apps/web/src/App.tsx:81",
+      "fact": "LIFF home and resident routes"
+    },
+    {
+      "source": "apps/web/src/pages/liff/FinancePages.tsx:10",
+      "fact": "resident home and service menu"
+    },
+    {
+      "source": "apps/web/src/components/layout/CmsShell.tsx:5",
+      "fact": "staff navigation and module permissions"
+    },
+    {
+      "source": "docs/LINE_SETUP.md:25",
+      "fact": "six LINE Rich Menu destinations"
+    }
+  ],
+  "before": {
+    "record": ".hallmark/before.json",
+    "findings": ".hallmark/before.txt",
+    "urls": [
+      "http://localhost:5175/liff",
+      "http://localhost:5175/cms/dashboard"
+    ],
+    "render": "unavailable: puppeteer-core was not installed; static sweep and wiring inventory completed"
+  },
+  "real": [
+    "Venue Westgate",
+    "resident services",
+    "finance snapshot",
+    "announcements",
+    "repairs",
+    "facility booking",
+    "resident registration",
+    "contacts",
+    "CMS roles and permissions"
+  ],
+  "preserved": [
+    "All non-payment routes, content, handlers, role gates, API calls, and task flows",
+    "resident and CMS finance tools",
+    "LINE announcements and existing resident registration, repairs, booking, and contact features"
+  ],
+  "introduced": [
+    "Niti VN-WG CI: cream ground, white cards, navy headings, orange actions, Kanit and Poppins",
+    "responsive staff navigation",
+    "light resident service index, gentle retro type and rounded work panels",
+    "updated LIFF and CMS control surfaces",
+    "redesigned LINE Rich Menu artwork and main-menu destination"
+  ],
+  "removed": [
+    "Common-fee payment screens, routes, API handlers, service module, shared payment types and permissions, demo payment seed data, and payment Rich Menu destination"
+  ],
+  "retained_data": [
+    "Existing payment database migrations and stored records are preserved; no destructive data migration was added"
+  ],
+  "routes": {
+    "cms": [
+      "/cms/login",
+      "/cms/dashboard",
+      "/cms/finance",
+      "/cms/announcements",
+      "/cms/repairs",
+      "/cms/booking",
+      "/cms/contacts",
+      "/cms/residents",
+      "/cms/users"
+    ],
+    "liff": [
+      "/liff",
+      "/liff/finance",
+      "/liff/finance/overview",
+      "/liff/finance/forecast",
+      "/liff/finance/budget-2570",
+      "/liff/finance/savings",
+      "/liff/announcements",
+      "/liff/repairs",
+      "/liff/booking",
+      "/liff/contact",
+      "/liff/register"
+    ]
+  },
+  "theme": {
+    "chosen": "Niti VN-WG CI",
+    "why": "The user supplied the brand color palette and requested Kanit/Poppins across CMS and LIFF; retain the existing layout and workflows."
+  },
+  "visual_reference": {
+    "title": "Upward Sales CRM Admin Dashboard UI Kit Figma",
+    "source": "user-provided Envato Elements URL",
+    "adapted": "compact admin hierarchy, emerald actions, no reference metrics or content",
+    "adaptation": "Niti VN-WG brand system: orange actions, cream background, white cards, navy text and Kanit/Poppins typography."
+  },
+  "state_gaps": [
+    "Existing data loading, empty, and request-error states vary by route. The redesign preserves the existing query and mutation logic and only restyles states already present. Routes without an explicit error or loading state remain an owner follow-up; no new data state behavior was invented."
+  ],
+  "review": {
+    "sloplint": "0 FAIL, 0 REFLEX, 0 WARN; 23 files and two URLs",
+    "render": "not run because puppeteer-core is unavailable",
+    "compare": "not generated because the render tier is unavailable",
+    "independent_review": "Codex harness uses an in-thread review; reviewed the changed routes and wiring against the recorded before inventory."
+  }
+}

@@ -1,11 +1,12 @@
 export type Env = {
   DB: D1Database;
   ASSETS: Fetcher;
-  MEDIA?: R2Bucket;
+  FINANCE_PDFS: R2Bucket;
   SESSION_SECRET: string;
   LINE_CHANNEL_ID?: string;
   LINE_CHANNEL_ACCESS_TOKEN?: string;
   PUBLIC_APP_URL?: string;
+  LIFF_ID?: string;
 };
 
 export type Variables = {

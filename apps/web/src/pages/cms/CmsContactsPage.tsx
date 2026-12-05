@@ -26,14 +26,14 @@ export function CmsContactsPage() {
   }
 
   if (isLoading) {
-    return <p className="text-[var(--color-muted)]">กำลังโหลด...</p>;
+    return <p className="text-[var(--color-muted)]">กำลังโหลด…</p>;
   }
 
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="font-display text-2xl font-extrabold">ติดต่อนิติ</h1>
       <p className="mt-1 text-sm text-[var(--color-muted)]">
-        แก้ไขรายชื่อและช่องทางติดต่อ — แสดงใน LIFF ทันทีหลังบันทึก
+        แก้ไขรายชื่อและช่องทางติดต่อ แล้วแสดงใน LIFF ทันทีหลังบันทึก
       </p>
 
       <div className="mt-6 space-y-4">
@@ -58,7 +58,7 @@ export function CmsContactsPage() {
 
         {contacts.length === 0 && newForms.length === 0 ? (
           <Card className="text-center text-[var(--color-muted)]">
-            ยังไม่มีรายชื่อ — กดเพิ่มด้านล่าง
+            ยังไม่มีรายชื่อ กดเพิ่มด้านล่าง
           </Card>
         ) : null}
       </div>
@@ -147,7 +147,7 @@ function ContactForm({
           {isNew ? "รายชื่อใหม่" : name || "รายชื่อ"}
         </h2>
         {!active ? (
-          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-600">
+          <span className="bg-[var(--color-paper-2)] px-2 py-0.5 text-xs font-bold text-[var(--color-muted)]">
             ซ่อนใน LIFF
           </span>
         ) : null}
@@ -187,7 +187,7 @@ function ContactForm({
           inputMode="url"
           value={lineUrl}
           disabled={!canEdit}
-          placeholder="https://line.me/..."
+          placeholder="https://line.me/R/ti/p/username"
           onChange={(e) => setLineUrl(e.target.value)}
         />
       </Field>

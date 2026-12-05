@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light;
+  --vnwg-navy: #263648;
+  --vnwg-orange: #FF6200;
+  --vnwg-cream: #F6F3E9;
+  --vnwg-white: #FFFFFF;
+  --vnwg-navy-deep: #1C2836;
+  --vnwg-slate: #5F7384;
+  --vnwg-slate-light: #8098AC;
+  --vnwg-greige: #D6CABD;
+  --vnwg-leaf: #56A062;
+  --vnwg-green-deep: #235640;
+  --vnwg-green-light: #A8D69C;
+
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  --color-paper: var(--vnwg-cream); --color-paper-2: color-mix(in srgb, var(--vnwg-cream) 72%, var(--vnwg-white)); --color-paper-3: var(--vnwg-white);
+  --color-ink: var(--vnwg-navy); --color-ink-2: var(--vnwg-navy-deep); --color-muted: var(--vnwg-slate); --color-rule: var(--vnwg-greige);
+  --color-accent: var(--vnwg-orange); --color-accent-deep: color-mix(in srgb, var(--vnwg-orange) 82%, var(--vnwg-navy)); --color-accent-ink: var(--vnwg-white); --color-focus: var(--vnwg-orange);
+  --color-success: var(--vnwg-leaf); --color-error: color-mix(in srgb, var(--vnwg-orange) 55%, var(--vnwg-navy));
+  --color-dot: var(--vnwg-orange); --halftone-size: 12px; --halftone-dot: 3px;
+  --color-card: var(--vnwg-white); --color-card-ink: var(--vnwg-navy); --color-card-muted: var(--vnwg-slate); --color-card-paper-2: var(--vnwg-cream); --color-card-paper-3: color-mix(in srgb, var(--vnwg-cream) 72%, var(--vnwg-white)); --color-card-rule: var(--vnwg-greige);
+  --font-display: "Poppins", "Kanit", sans-serif; --font-body: "Kanit", "Poppins", sans-serif;
+  --radius-card: 16px; --radius-input: 12px; --radius-control: 12px; --radius-pill: 999px; --rule-hair: 1px; --rule-bar: 2px;
+  --shadow-card: 0 3px 12px -7px color-mix(in srgb, var(--vnwg-navy) 18%, transparent);
+  --tracking-display: 0; --display-weight: 600;
+}

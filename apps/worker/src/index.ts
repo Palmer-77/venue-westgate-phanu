@@ -13,37 +13,19 @@ import {
   verifySession,
 } from "./lib/session";
 import {
-  commitFinanceImport,
-  commitFinanceManual,
-  exportFinanceSnapshotFile,
-  buildFinanceTemplateFile,
-  getPublishedFinance,
-  listFinanceSnapshots,
-  previewFinanceImport,
-  publishFinanceSnapshot,
-} from "./services/finance.service";
+  getFinanceDocumentFile,
+  listFinanceDocuments,
+  uploadFinanceDocument,
+} from "./services/finance-documents.service";
 import {
   createAnnouncement,
   deleteAnnouncement,
   deleteContact,
   listAnnouncements,
   listContacts,
-  listPaymentInfo,
   updateAnnouncement,
   upsertContact,
-  upsertPaymentInfo,
 } from "./services/content.service";
-import {
-  createPaymentPeriod,
-  createPaymentSlip,
-  getPublicPayment,
-  getSlipImage,
-  listPaymentPeriods,
-  listPaymentSlips,
-  listSlipsByLineUser,
-  updatePaymentPeriod,
-  updatePaymentSlipStatus,
-} from "./services/payment.service";
 import {
   createRepairTicket,
   listRepairCategories,
@@ -57,7 +39,7 @@ import {
   getAvailability,
   listBlocks,
   listBookings,
-  listBookingsByLineUser,
+  listBookingsByHouse,
   listFacilities,
   listScheduleRules,
   updateBookingStatus,
@@ -65,6 +47,8 @@ import {
 } from "./services/bookings.service";
 import {
   createUser,
+  deleteUser,
+  getUserById,
   listUsers,
   resetUserPassword,
   updateUser,
@@ -76,6 +60,8 @@ import {
   listMembers,
   updateMemberStatus,
 } from "./services/residents.service";
+import { listHouseActivity } from "./services/house-activity.service";
+import { getDashboardSummary } from "./services/dashboard.service";
 import { nowIso } from "@vwg/shared";
 
 const app = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -84,9 +70,8 @@ const api = new Hono<{ Bindings: Env; Variables: Variables }>();
 const PUBLIC_GET = new Set([
   "/health",
   "/auth/me",
-  "/public/finance",
+  "/public/finance/documents",
   "/public/announcements",
-  "/public/payment",
   "/public/contacts",
   "/public/repair-categories",
   "/public/facilities",
@@ -185,7 +170,7 @@ api.post("/auth/liff", async (c) => {
 
 api.post("/auth/logout", async (c) => {
   c.header("Set-Cookie", sessionCookieHeader("", "cms", true));
-  c.header("Set-Cookie", sessionCookieHeader("", "liff", true));
+  c.header("Set-Cookie", sessionCookieHeader("", "liff", true), { append: true });
   return c.json({ ok: true });
 });
 
@@ -194,15 +179,10 @@ api.get("/auth/me", async (c) => {
   if (cmsToken) {
     const session = await verifySession(cmsToken, c.env.SESSION_SECRET);
     if (session?.sessionType === "cms") {
-      return c.json({
-        user: {
-          id: session.sub,
-          name: session.name,
-          username: session.username,
-          role: session.role,
-        },
-        sessionType: "cms",
-      });
+      const user = await getUserById(c.env, session.sub);
+      if (user?.active) {
+        return c.json({ user, sessionType: "cms" });
+      }
     }
   }
   const liffToken = readCookie(c.req.header("Cookie"), "liff");
@@ -240,8 +220,8 @@ api.use("*", async (c, next) => {
     const needsLiff =
       path.includes("/repairs") ||
       path.includes("/bookings") ||
-      path.includes("/payment") ||
-      path.includes("/resident");
+      path.includes("/resident") ||
+      path.includes("/house/activity");
     if (needsLiff) {
       const liffToken = readCookie(c.req.header("Cookie"), "liff");
       if (liffToken) {
@@ -273,21 +253,36 @@ api.use("*", async (c, next) => {
   if (!session || session.sessionType !== "cms") {
     throw new AppError("กรุณาเข้าสู่ระบบ", 401);
   }
-  c.set("userId", session.sub);
-  c.set("userName", session.name);
-  c.set("userRole", session.role);
+  const user = await getUserById(c.env, session.sub);
+  if (!user?.active) throw new AppError("บัญชีนี้ถูกปิดใช้งานหรือไม่มีอยู่แล้ว", 401);
+  c.set("userId", user.id);
+  c.set("userName", user.name);
+  c.set("userRole", user.role);
   c.set("sessionType", "cms");
   await next();
 });
 
 // --- Public LIFF reads ---
-api.get("/public/finance", async (c) =>
-  c.json({ snapshot: await getPublishedFinance(c.env) }),
+api.get("/public/finance/documents", async (c) =>
+  c.json({ documents: await listFinanceDocuments(c.env) }),
 );
+api.get("/public/finance/documents/:id/file", async (c) => {
+  const result = await getFinanceDocumentFile(c.env, c.req.param("id"));
+  if (!result) throw new AppError("ไม่พบเอกสาร PDF", 404);
+  const safeFilename = result.fileName.replace(/[\r\n"\\]/g, "_");
+  const encodedFilename = encodeURIComponent(result.fileName);
+  return new Response(result.object.body, {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename="${safeFilename}"; filename*=UTF-8''${encodedFilename}`,
+      "Cache-Control": "public, max-age=300",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+});
 api.get("/public/announcements", async (c) =>
   c.json({ announcements: await listAnnouncements(c.env, true) }),
 );
-api.get("/public/payment", async (c) => c.json(await getPublicPayment(c.env)));
 api.get("/public/contacts", async (c) =>
   c.json({ contacts: await listContacts(c.env, true) }),
 );
@@ -376,149 +371,56 @@ api.post("/liff/bookings", async (c) => {
   return c.json({ booking }, 201);
 });
 
-api.post("/liff/payment/slips", async (c) => {
-  const lineUserId = c.get("lineUserId");
-  if (!lineUserId) throw new AppError("กรุณาเข้าสู่ระบบ LINE", 401);
-  const { houseNo } = await requireApprovedMember(c.env, lineUserId);
-  const body = z
-    .object({
-      periodId: z.string(),
-      amount: z.number().positive(),
-      imageBase64: z.string().min(1),
-      contentType: z.string().optional(),
-    })
-    .parse(await c.req.json());
-  const slip = await createPaymentSlip(c.env, {
-    ...body,
-    houseNo,
-    lineUserId,
-    lineDisplayName: c.get("lineDisplayName"),
-  });
-  return c.json({ slip }, 201);
-});
-
-api.get("/liff/payment/mine", async (c) => {
-  const lineUserId = c.get("lineUserId");
-  if (!lineUserId) throw new AppError("กรุณาเข้าสู่ระบบ LINE", 401);
-  await requireApprovedMember(c.env, lineUserId);
-  return c.json({ slips: await listSlipsByLineUser(c.env, lineUserId) });
-});
-
-api.get("/liff/payment/slips/:id/image", async (c) => {
-  const { bytes, contentType } = await getSlipImage(c.env, c.req.param("id"), {
-    lineUserId: c.get("lineUserId"),
-    isCms: false,
-  });
-  return new Response(bytes, {
-    headers: {
-      "Content-Type": contentType,
-      "Cache-Control": "private, no-store",
-    },
-  });
-});
-
 api.get("/liff/bookings/mine", async (c) => {
   const lineUserId = c.get("lineUserId");
   if (!lineUserId) throw new AppError("กรุณาเข้าสู่ระบบ LINE", 401);
-  await requireApprovedMember(c.env, lineUserId);
-  return c.json({ bookings: await listBookingsByLineUser(c.env, lineUserId) });
+  const { houseNo } = await requireApprovedMember(c.env, lineUserId);
+  return c.json({ bookings: await listBookingsByHouse(c.env, houseNo) });
+});
+
+api.get("/liff/house/activity", async (c) => {
+  const lineUserId = c.get("lineUserId");
+  if (!lineUserId) throw new AppError("กรุณาเข้าสู่ระบบ LINE", 401);
+  const { houseNo } = await requireApprovedMember(c.env, lineUserId);
+  return c.json({ activities: await listHouseActivity(c.env, houseNo) });
+});
+
+// --- CMS Dashboard ---
+api.get("/dashboard", async (c) => {
+  if (c.get("sessionType") !== "cms") {
+    throw new AppError("กรุณาเข้าสู่ระบบ", 401);
+  }
+  return c.json({
+    summary: await getDashboardSummary(c.env, c.get("userRole")),
+  });
 });
 
 // --- CMS Finance ---
-api.get("/finance/template", async (c) => {
+api.get("/finance/documents", async (c) => {
   requirePermission(c.get("userRole"), "finance", "read");
-  const { buffer, filename } = buildFinanceTemplateFile();
-  return new Response(buffer, {
-    headers: {
-      "Content-Type":
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-      "Cache-Control": "private, no-store",
-    },
-  });
+  return c.json({ documents: await listFinanceDocuments(c.env, true) });
 });
 
-api.get("/finance/snapshots", async (c) => {
-  requirePermission(c.get("userRole"), "finance", "read");
-  return c.json({ snapshots: await listFinanceSnapshots(c.env) });
-});
-
-api.get("/finance/snapshots/:id/export", async (c) => {
-  const { buffer, filename } = await exportFinanceSnapshotFile(
-    c.env,
-    c.req.param("id"),
-    c.get("userRole"),
-  );
-  return new Response(buffer, {
-    headers: {
-      "Content-Type":
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-      "Cache-Control": "private, no-store",
-    },
-  });
-});
-
-api.post("/finance/import/preview", async (c) => {
+api.post("/finance/documents", async (c) => {
   requirePermission(c.get("userRole"), "finance", "create");
-  const body = z.object({ fileBase64: z.string().min(1) }).parse(await c.req.json());
-  return c.json({ preview: await previewFinanceImport(body.fileBase64) });
-});
-
-api.post("/finance/manual/commit", async (c) => {
-  const body = z
-    .object({
-      periodLabel: z.string().min(1),
-      income: z.number(),
-      expense: z.number(),
-      netAmount: z.number().optional(),
-      runRateIncome: z.number().nullable().optional(),
-      runRateExpense: z.number().nullable().optional(),
-      runRateNet: z.number().nullable().optional(),
-      balanceSheet: z
-        .object({
-          assets: z.number(),
-          liabilities: z.number(),
-          equity: z.number(),
-        })
-        .nullable()
-        .optional(),
-      budgetItems: z.array(
-        z.object({
-          label: z.string().min(1),
-          spent: z.number(),
-          budget: z.number(),
-        }),
-      ).min(1),
-    })
-    .parse(await c.req.json());
-  const snapshot = await commitFinanceManual(
+  const form = await c.req.parseBody();
+  const file = form.file;
+  if (!file || typeof file === "string" || !(file instanceof File)) {
+    throw new AppError("กรุณาเลือกไฟล์ PDF", 400);
+  }
+  const title = form.title;
+  const periodLabel = form.periodLabel;
+  const document = await uploadFinanceDocument(
     c.env,
-    body,
+    {
+      file,
+      title: typeof title === "string" ? title : undefined,
+      periodLabel: typeof periodLabel === "string" ? periodLabel : undefined,
+    },
     c.get("userId"),
     c.get("userRole"),
   );
-  return c.json({ snapshot }, 201);
-});
-
-api.post("/finance/import/commit", async (c) => {
-  const body = z.object({ fileBase64: z.string().min(1) }).parse(await c.req.json());
-  const snapshot = await commitFinanceImport(
-    c.env,
-    body.fileBase64,
-    c.get("userId"),
-    c.get("userRole"),
-  );
-  return c.json({ snapshot }, 201);
-});
-
-api.post("/finance/snapshots/:id/publish", async (c) => {
-  const snapshot = await publishFinanceSnapshot(
-    c.env,
-    c.req.param("id"),
-    c.get("userRole"),
-  );
-  return c.json({ snapshot });
+  return c.json({ document }, 201);
 });
 
 // --- CMS Content ---
@@ -555,97 +457,6 @@ api.patch("/announcements/:id", async (c) => {
 api.delete("/announcements/:id", async (c) => {
   await deleteAnnouncement(c.env, c.req.param("id"), c.get("userRole"));
   return c.json({ ok: true });
-});
-
-api.get("/payment", async (c) => {
-  requirePermission(c.get("userRole"), "payment", "read");
-  return c.json({
-    accounts: await listPaymentInfo(c.env),
-    periods: await listPaymentPeriods(c.env),
-  });
-});
-api.get("/payment/periods", async (c) => {
-  requirePermission(c.get("userRole"), "payment", "read");
-  return c.json({ periods: await listPaymentPeriods(c.env) });
-});
-api.post("/payment/periods", async (c) => {
-  const body = z
-    .object({
-      label: z.string().min(1),
-      amount: z.number().positive(),
-      uploadStart: z.string(),
-      uploadEnd: z.string(),
-      instructions: z.string().optional(),
-    })
-    .parse(await c.req.json());
-  const period = await createPaymentPeriod(c.env, body, c.get("userRole"));
-  return c.json({ period }, 201);
-});
-api.patch("/payment/periods/:id", async (c) => {
-  const body = z
-    .object({
-      label: z.string().min(1).optional(),
-      amount: z.number().positive().optional(),
-      uploadStart: z.string().optional(),
-      uploadEnd: z.string().optional(),
-      instructions: z.string().nullable().optional(),
-      active: z.boolean().optional(),
-    })
-    .parse(await c.req.json());
-  const period = await updatePaymentPeriod(c.env, c.req.param("id"), body, c.get("userRole"));
-  return c.json({ period });
-});
-api.get("/payment/slips", async (c) => {
-  requirePermission(c.get("userRole"), "payment", "read");
-  const periodId = c.req.query("periodId") ?? undefined;
-  const status = c.req.query("status") as "pending" | "approved" | "rejected" | undefined;
-  return c.json({ slips: await listPaymentSlips(c.env, { periodId, status }) });
-});
-api.patch("/payment/slips/:id", async (c) => {
-  const body = z
-    .object({
-      status: z.enum(["pending", "approved", "rejected"]),
-      adminNote: z.string().optional(),
-    })
-    .parse(await c.req.json());
-  const slip = await updatePaymentSlipStatus(
-    c.env,
-    c.req.param("id"),
-    body.status,
-    body.adminNote,
-    c.get("userRole"),
-  );
-  return c.json({ slip });
-});
-api.get("/payment/slips/:id/image", async (c) => {
-  requirePermission(c.get("userRole"), "payment", "read");
-  const { bytes, contentType } = await getSlipImage(c.env, c.req.param("id"), {
-    isCms: true,
-  });
-  return new Response(bytes, {
-    headers: {
-      "Content-Type": contentType,
-      "Cache-Control": "private, no-store",
-    },
-  });
-});
-api.put("/payment/:id", async (c) => {
-  const body = z
-    .object({
-      bankName: z.string(),
-      accountName: z.string(),
-      accountNumber: z.string(),
-      instructions: z.string().nullable().optional(),
-      sortOrder: z.number(),
-      active: z.boolean(),
-    })
-    .parse(await c.req.json());
-  const account = await upsertPaymentInfo(
-    c.env,
-    { ...body, id: c.req.param("id"), qrImageKey: null },
-    c.get("userRole"),
-  );
-  return c.json({ account });
 });
 
 api.get("/contacts", async (c) => {
@@ -814,7 +625,7 @@ api.patch("/bookings/:id", async (c) => {
 // --- CMS Users ---
 api.get("/users", async (c) => {
   requirePermission(c.get("userRole"), "users", "read");
-  return c.json({ users: await listUsers(c.env) });
+  return c.json({ users: await listUsers(c.env, c.get("userRole")) });
 });
 api.post("/users", async (c) => {
   const body = z
@@ -828,6 +639,7 @@ api.post("/users", async (c) => {
         "finance_officer",
         "editor",
         "maintenance",
+        "juristic",
       ]),
     })
     .parse(await c.req.json());
@@ -837,7 +649,8 @@ api.post("/users", async (c) => {
 api.patch("/users/:id", async (c) => {
   const body = z
     .object({
-      name: z.string().min(1).optional(),
+      name: z.string().trim().min(1).max(100).optional(),
+      username: z.string().trim().min(1).max(80).optional(),
       role: z
         .enum([
           "super_admin",
@@ -845,6 +658,7 @@ api.patch("/users/:id", async (c) => {
           "finance_officer",
           "editor",
           "maintenance",
+          "juristic",
         ])
         .optional(),
       active: z.boolean().optional(),
@@ -855,11 +669,22 @@ api.patch("/users/:id", async (c) => {
     actorId: c.get("userId"),
     actorRole: c.get("userRole"),
   });
+  if (user.id === c.get("userId")) {
+    const token = await signSession(
+      createCmsSessionPayload(user),
+      c.env.SESSION_SECRET,
+    );
+    c.header("Set-Cookie", sessionCookieHeader(token, "cms"));
+  }
   return c.json({ user });
 });
 api.post("/users/:id/password", async (c) => {
   const body = z.object({ password: z.string().min(4) }).parse(await c.req.json());
   await resetUserPassword(c.env, c.req.param("id"), body.password, c.get("userRole"));
+  return c.json({ ok: true });
+});
+api.delete("/users/:id", async (c) => {
+  await deleteUser(c.env, c.req.param("id"), c.get("userId"), c.get("userRole"));
   return c.json({ ok: true });
 });
 

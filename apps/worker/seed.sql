@@ -8,9 +8,6 @@ DELETE FROM repair_tickets;
 DELETE FROM finance_import_logs;
 DELETE FROM finance_snapshots;
 DELETE FROM announcements;
-DELETE FROM payment_slips;
-DELETE FROM payment_periods;
-DELETE FROM payment_info;
 DELETE FROM contacts;
 DELETE FROM repair_categories;
 DELETE FROM facilities;
@@ -74,12 +71,6 @@ INSERT INTO facility_schedule_rules (id, facility_id, day_of_week, start_time, e
 ('rule_field_6_m', 'fac_field', 6, '09:00', '12:00', 'เช้า', '2026-08-29T08:00:00.000Z', '2026-08-29T08:00:00.000Z'),
 ('rule_field_6_a', 'fac_field', 6, '13:00', '17:00', 'บ่าย', '2026-08-29T08:00:00.000Z', '2026-08-29T08:00:00.000Z'),
 ('rule_field_6_e', 'fac_field', 6, '17:00', '21:00', 'เย็น', '2026-08-29T08:00:00.000Z', '2026-08-29T08:00:00.000Z');
-
-INSERT INTO payment_info (id, bank_name, account_name, account_number, instructions, sort_order, active, created_at, updated_at) VALUES
-('pay_main', 'ธนาคารกรุงไทย', 'นิติบุคคลหมู่บ้าน Venue Westgate', '000-0-00000-0', 'กรุณาแนบสลิปในแอปหลังโอน', 1, 1, '2026-08-29T08:00:00.000Z', '2026-08-29T08:00:00.000Z');
-
-INSERT INTO payment_periods (id, label, amount, upload_start, upload_end, instructions, active, created_at, updated_at) VALUES
-('pperiod_aug69', 'ค่าส่วนกลาง ส.ค. 2569', 3500, '2026-08-01', '2026-08-31', 'โอนตามยอดด้านล่าง แล้วอัปโหลดสลิปภายในช่วงเวลา', 1, '2026-08-29T08:00:00.000Z', '2026-08-29T08:00:00.000Z');
 
 INSERT INTO contacts (id, name, role_label, phone, line_url, sort_order, active, created_at, updated_at) VALUES
 ('ct_juristic', 'สำนักงานนิติ', 'นิติบุคคล', '02-000-0000', NULL, 1, 1, '2026-08-29T08:00:00.000Z', '2026-08-29T08:00:00.000Z'),

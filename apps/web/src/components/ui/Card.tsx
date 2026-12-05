@@ -9,7 +9,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-[var(--radius-lg)] border border-[var(--color-line)] bg-[var(--color-panel)] p-4 shadow-[var(--shadow-card)] ${className}`}
+      className={`surface-card p-4 ${className}`}
     >
       {children}
     </div>
